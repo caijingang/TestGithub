@@ -62,7 +62,7 @@
           取 消
         </el-button>
         <el-button type="primary" @click="addCase"
-          style="background-color: var(--primary-color); border-color: var(--primary-color);">
+          style="background-color: var(--primary-color); border-color: var(--primary-color); color: #66B1FF;">
           确 定
         </el-button>
       </span>
