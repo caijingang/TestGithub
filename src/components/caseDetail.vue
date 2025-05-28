@@ -3,7 +3,9 @@
     <h2>案件详情: 案件 {{ caseId }}</h2>
     <div class="button-container">
       <el-button type="primary" @click="handleEditInfo">信息修改</el-button>
-      <el-button type="success" @click="handleAddEvidence">证据添加</el-button>
+      <el-button type="success" @click="handleAddProgress">添加进展</el-button>
+      <el-button type="success" @click="handleAddEvidence">添加证据</el-button>
+
     </div>
     <el-tabs v-model="activeTab">
       <el-tab-pane label="案件详情" name="details">
@@ -58,6 +60,71 @@
         </div>
       </el-tab-pane>
     </el-tabs>
+    <el-dialog title="修改案件信息" :visible.sync="dialogVisible" width="50%">
+      <el-form :model="editForm" label-width="80px">
+        <el-form-item label="案件标题">
+          <el-input v-model="editForm.title"></el-input>
+        </el-form-item>
+        <el-form-item label="案件类型">
+          <el-input v-model="editForm.type"></el-input>
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-select v-model="editForm.status" placeholder="请选择状态">
+            <el-option label="进行中" value="进行中"></el-option>
+            <el-option label="待处理" value="待处理"></el-option>
+            <el-option label="已完成" value="已完成"></el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="优先级">
+          <el-input v-model="editForm.priority"></el-input>
+        </el-form-item>
+        <el-form-item label="案件描述">
+          <el-input type="textarea" v-model="editForm.description"></el-input>
+        </el-form-item>
+        <el-form-item label="涉案人员">
+          <el-input v-model="editForm.involvedPersons"></el-input>
+        </el-form-item>
+      </el-form>
+      <span slot="footer" class="dialog-footer">
+        <el-button @click="dialogVisible = false">取 消</el-button>
+        <el-button type="primary" @click="handleUpdate">确 定</el-button>
+      </span>
+    </el-dialog>
+    //添加进展对话框
+  <el-dialog title="添加进展" :visible.sync="progressDialogVisible" width="40%">
+    <el-form label-width="80px">
+      <el-form-item label="进展内容">
+        <el-input v-model="progressContent" type="textarea"></el-input>
+      </el-form-item>
+    </el-form>
+    <span slot="footer" class="dialog-footer">
+      <el-button @click="progressDialogVisible = false">取 消</el-button>
+      <el-button type="primary" @click="handleSubmitProgress">确 定</el-button>
+    </span>
+</el-dialog>
+//添加证据对话框
+ <el-dialog title="添加证据" :visible.sync="evidenceDialogVisible" width="50%">
+  <el-form :model="evidenceForm" label-width="100px">
+    <el-form-item label="证据类别">
+      <el-input v-model="evidenceForm.category"></el-input>
+    </el-form-item>
+    <el-form-item label="内容描述">
+      <el-input type="textarea" v-model="evidenceForm.description"></el-input>
+    </el-form-item>
+    <el-form-item label="附件">
+      <el-upload
+        action="your-upload-api-url"
+        :on-success="handleUploadSuccess"
+        :file-list="evidenceForm.attachments">
+        <el-button size="small" type="primary">点击上传</el-button>
+      </el-upload>
+    </el-form-item>
+  </el-form>
+  <span slot="footer" class="dialog-footer">
+    <el-button @click="evidenceDialogVisible = false">取 消</el-button>
+    <el-button type="primary" @click="handleAddEvidenceSubmit">确 定</el-button>
+  </span>
+</el-dialog>
   </div>
 </template>
 
@@ -74,6 +141,7 @@ export default {
       activeTab: 'details',
       caseId: this.id,
       caseInfo: {
+        title:"金融诈骗001案件",
         type: '经济犯罪',
         status: '进行中',
         priority: '高',
@@ -83,7 +151,24 @@ export default {
         involvedPersons: '张三、李四、王五',
         progress: '已完成初步证据收集，正在进行资金流向分析。',
         evidenceChain: ['证人证言:"无"', '物证:"涉案电脑一台"', '银行流水:"2023-05-10 16:30:00 A向B转出10万"'] //证据链内容
-      }
+      },
+       dialogVisible: false, // 弹窗是否可见
+       editForm: { // 表单数据
+        title: '',
+        type: '',
+        status: '',
+        priority: '',
+        description: '',
+        involvedPersons: ''
+      },
+      evidenceDialogVisible: false, // 证据添加弹窗是否可见
+      evidenceForm: { // 证据表单数据
+      category: '',
+      description: '',
+      attachments: [],
+    },   
+      progressDialogVisible: false,//弹窗是否可见
+      progressContent: ''//进展内容
     };
   },
   methods: {
@@ -181,13 +266,68 @@ export default {
     },
     // 信息修改按钮点击事件处理
     handleEditInfo() {
-      this.$message.info('点击了信息修改按钮');
-      // 这里可以添加实际的信息修改逻辑
+       this.$message.info('点击了信息修改按钮');
+      // 初始化表单数据
+      this.editForm = {
+        title: this.caseInfo.title,
+        type: this.caseInfo.type,
+        status: this.caseInfo.status,
+        priority: this.caseInfo.priority,
+        description: this.caseInfo.description,
+        involvedPersons: this.caseInfo.involvedPersons
+      };
+      // 显示弹窗
+      this.dialogVisible = true;
     },
-    // 证据添加按钮点击事件处理
+    handleUpdate() {
+      // 更新案件信息
+      this.caseInfo.title = this.editForm.title;
+      this.caseInfo.type = this.editForm.type;
+      this.caseInfo.status = this.editForm.status;
+      this.caseInfo.priority = this.editForm.priority;
+      this.caseInfo.description = this.editForm.description;
+      this.caseInfo.involvedPersons = this.editForm.involvedPersons;
+
+      // 关闭弹窗
+      this.dialogVisible = false;
+
+      // 提示更新成功
+      this.$message.success('案件信息修改成功');
+    },
+      // 证据添加按钮点击事件处理
     handleAddEvidence() {
-      this.$message.info('点击了证据添加按钮');
-      // 这里可以添加实际的证据添加逻辑
+    this.$message.info('点击了证据添加按钮');
+    this.evidenceDialogVisible = true;
+  },
+  handleAddEvidenceSubmit() {
+    // 这里可以添加实际的证据提交逻辑
+    this.caseInfo.evidenceChain.push(`证人证言:"${this.evidenceForm.description}"`);
+    this.evidenceDialogVisible = false;
+    this.$message.success('证据添加成功');
+  },
+  handleUploadSuccess(response, file, fileList) {
+    // 处理上传成功后的逻辑
+    this.evidenceForm.attachments = fileList;
+  },
+  handleAddProgress() {
+    this.progressDialogVisible = true;
+    this.progressContent = '';
+  
+  },
+  handleSubmitProgress() {
+    if (this.progressContent.trim()) {
+      const now = new Date();
+      const timeStr = now.toLocaleString(); // 获取当前时间
+      const newProgress = `${timeStr}：${this.progressContent}`;
+      
+      // 追加新进展
+      this.caseInfo.progress += `\n${newProgress}`;
+      
+      this.$message.success('进展已添加');
+      this.progressDialogVisible = false;
+    } else {
+      this.$message.warning('请输入进展内容');
+     } 
     }
   }
 };
@@ -324,5 +464,41 @@ h2 {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+/* 弹窗样式优化 */
+.el-dialog {
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  /* 增加阴影 */
+  border: none;
+  /* 移除边框 */
+}
+
+/* 表单项样式优化 */
+.el-form-item {
+  margin-bottom: 20px;
+  padding: 10px;
+  /* 增加内边距 */
+  background-color: #f9f9f9;
+  /* 背景颜色 */
+  border-radius: 4px;
+  /* 圆角 */
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  /* 轻微阴影 */
+}
+
+/* 输入框样式优化 */
+.el-input__inner {
+  border-radius: 4px;
+  border: 1px solid #dcdfe6;
+  transition: border-color 0.2s cubic-bezier(0.645, 0.045, 0.355, 1);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+  /* 内阴影 */
+}
+
+.el-input__inner:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.2);
+  /* 聚焦时的光晕效果 */
 }
 </style>

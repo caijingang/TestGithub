@@ -134,6 +134,8 @@ export default {
     },
     handleViewDetails(id) {
       // 跳转到案件详情页面
+      console.log(id);
+      
       this.$router.push({ name: 'caseDetail', params: { id: id } });
     },
     priorityColor(priority) {
